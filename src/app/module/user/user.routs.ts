@@ -1,42 +1,15 @@
-import express from 'express';
-
-import validateRequest from '../../middlewares/validateRequest';
-
+import express from "express";
+import validateRequest from "../../middlewares/validateRequest";
+import { syncUserSchema } from "./user.interface";
 import { UserControllers } from "./user.contorler";
-import auth from "../../middlewares/auth";
-import { UserRole } from "../../../generated/prisma";
-import { createUserSchema } from './user.interface';
+import { requireAuth } from "../../middlewares/requireAuth";
 
 const router = express.Router();
 
-router.post(
-  "/create-user",
-  validateRequest(createUserSchema),
-  UserControllers.createUser,
-);
+router.post("/sync", validateRequest(syncUserSchema), UserControllers.syncUser);
 
+router.get("/me", requireAuth, UserControllers.getMyProfile);
 
-// router.get(
-//   "/my-profile",
-//   auth(UserRole.USER, UserRole.VOLUNTEER, UserRole.ADMIN),
-//   UserControllers.getMyProfile,
-// );
-
-// router.get("/all-profile", auth(UserRole.ADMIN), UserControllers.getAllProfile);
-
-// router.patch(
-//   "/update-user/:userId",
-//   auth(UserRole.ADMIN),
-//   validateRequest(UserStatusSchema),
-//   UserControllers.UpdateUserStatus,
-// );
-// router.patch(
-//   "/update-myDetails",
-//   auth(UserRole.USER, UserRole.VOLUNTEER, UserRole.ADMIN),
-//   validateRequest(updateUserProfileSchema),
-//   UserControllers.UpdateUserDetails,
-// );
-
-
+router.get("/:email", requireAuth, UserControllers.getUserByEmail);
 
 export const UserRoutes = router;

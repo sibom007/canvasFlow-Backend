@@ -1,28 +1,21 @@
-import { Router } from 'express';
-import { AuthRoutes } from "../app/module/Auth/auth.routs";
+import { Router } from "express";
 import { UserRoutes } from "../app/module/user/user.routs";
-import { RequestRoutes } from "../app/module/blood-request/request.routes";
-import { DonorRoutes } from "../app/module/donor/donor.routes";
+import { BoardRoutes } from "../app/module/board/board.routs";
 
 const router = Router();
 
 const moduleRoutes = [
   {
-    path: "/auth",
-    route: AuthRoutes,
-  },
-  {
-    path: "/",
+    path: "/users",
     route: UserRoutes,
   },
-
   {
     path: "/",
-    route: RequestRoutes,
+    route: BoardRoutes,
   },
   {
-    path: "/",
-    route: DonorRoutes,
+    path: "/elementMetadata",
+    route: BoardRoutes,
   },
 ];
 

@@ -1,69 +1,42 @@
-import { clearAuthCookies } from "../../../helper/clearAuthCookies";
+import { getAuth } from "@clerk/express";
 import catchAsync from "../../../utils/catchAsync";
 import sendResponse from "../../../utils/sendResponse";
 import { userservise } from "./user.service";
+// import { userservise } from "./user.service";
 
-const createUser = catchAsync(async (req, res) => {
-
-  const result = await userservise.createUserIntoDB(req.body);
+const syncUser = catchAsync(async (req, res) => {
+  const result = await userservise.syncUserIntoDB(req.body);
   sendResponse(res, {
     statusCode: 201,
     success: true,
-    message: "User registered successfully",
+    message: "User sync successfully",
     data: result,
   });
 });
 
-// const getMyProfile = catchAsync(async (req, res) => {
-//   const result = await userservise.getMyProfileIntoDB(req.user);
-//   sendResponse(res, {
-//     statusCode: 200,
-//     success: true,
-//     message: "Profile retrieved successfully",
-//     data: result,
-//   });
-// });
-
-// const getAllProfile = catchAsync(async (req, res) => {
-//   const query = req.query;
-
-//   const result = await userservise.getAllProfileIntoDB(query);
-//   sendResponse(res, {
-//     statusCode: 200,
-//     success: true,
-//     message: "Profile retrieved successfully",
-//     data: result,
-//   });
-// });
-
-// const UpdateUserStatus = catchAsync(async (req, res) => {
-//   const result = await userservise.UpdateUserStatusIntoDB(
-//     req.body,
-//     req.params.userId,
-//   );
-
-//   sendResponse(res, {
-//     statusCode: 201,
-//     success: true,
-//     message: "User profile status updated successfully",
-//     data: result,
-//   });
-// });
-
-// const UpdateUserDetails = catchAsync(async (req, res) => {
-//   const result = await userservise.UpdateUserDetailsIntoDB(req.body, req.user);
-//   sendResponse(res, {
-//     statusCode: 201,
-//     success: true,
-//     message: "User profile updated successfully",
-//     data: result,
-//   });
-// });
+const getMyProfile = catchAsync(async (req, res) => {
+  const { userId } = getAuth(req);
+  const result = await userservise.getMyProfileInToDB(userId);
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "",
+    data: result,
+  });
+});
+const getUserByEmail = catchAsync(async (req, res) => {
+  const { email } = req.params;
+  const result = await userservise.getUserByEmailInToDB(email);
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "",
+    data: result,
+  });
+});
 
 export const UserControllers = {
-  createUser,
-  // getMyProfile,
-  // getAllProfile,
-  // UpdateUserStatus,
-  // UpdateUserDetails,
+  syncUser,
+  getMyProfile,
+  getUserByEmail,
 };
