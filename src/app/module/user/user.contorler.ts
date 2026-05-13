@@ -1,8 +1,6 @@
-import { getAuth } from "@clerk/express";
 import catchAsync from "../../../utils/catchAsync";
 import sendResponse from "../../../utils/sendResponse";
 import { userservise } from "./user.service";
-// import { userservise } from "./user.service";
 
 const syncUser = catchAsync(async (req, res) => {
   const result = await userservise.syncUserIntoDB(req.body);
@@ -15,8 +13,7 @@ const syncUser = catchAsync(async (req, res) => {
 });
 
 const getMyProfile = catchAsync(async (req, res) => {
-  const { userId } = getAuth(req);
-  const result = await userservise.getMyProfileInToDB(userId);
+  const result = await userservise.getMyProfileInToDB(req.clerkId);
   sendResponse(res, {
     statusCode: 200,
     success: true,
@@ -35,8 +32,20 @@ const getUserByEmail = catchAsync(async (req, res) => {
   });
 });
 
+const getAllUser = catchAsync(async (req, res) => {
+  const { boardId } = req.params;
+  const result = await userservise.getAllUsersInToDB(req.clerkId, boardId);
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "",
+    data: result,
+  });
+});
+
 export const UserControllers = {
   syncUser,
   getMyProfile,
   getUserByEmail,
+  getAllUser,
 };

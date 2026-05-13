@@ -29,6 +29,14 @@ const addCollaboratorSchema = z.object({
 });
 export type addCollaboratorInput = z.infer<typeof addCollaboratorSchema>;
 
+const updateCollaboratorSchema = z.object({
+  userId: z.string(),
+  role: z.enum(["editor", "viewer"]).default("viewer"),
+});
+export type updateCollaboratorInput = z.infer<typeof updateCollaboratorSchema>;
+
+
+
 export const BoardValidations = {
   createBoardSchema,
   updateBoardDataSchema,

@@ -1,23 +1,35 @@
 import "dotenv/config";
 import cors from "cors";
 import router from "./routes";
-import config from "./config";
 import httpStatus from "http-status";
 import { clerkMiddleware } from "@clerk/express";
 import express, { NextFunction, Request, Response } from "express";
 import globalErrorHandler from "./app/middlewares/globalErrorHandler";
+import config from "./config";
 
 const app = express();
 
-const corsOptions = {
-  origin: config.cors_url,
-  optionsSuccessStatus: 200,
-};
+app.use(
+  cors({
+    // Your frontend URL (no trailing slash)
+    origin: "http://localhost:5173",
 
-app.use(cors(corsOptions));
+    // This is the part your error message is asking for
+    credentials: true,
+
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
 
 app.use(express.json());
-app.use(clerkMiddleware());
+app.use(
+  clerkMiddleware({
+    publishableKey: config.clerk_publishable_key,
+    secretKey: config.clerk_secret_key,
+    clockSkewInMs: 10,
+  }),
+);
 app.use(express.urlencoded({ extended: true }));
 
 app.get("/", (req: Request, res: Response) => {

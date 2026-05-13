@@ -8,8 +8,11 @@ const router = express.Router();
 
 router.post("/sync", validateRequest(syncUserSchema), UserControllers.syncUser);
 
+
 router.get("/me", requireAuth, UserControllers.getMyProfile);
 
 router.get("/:email", requireAuth, UserControllers.getUserByEmail);
+
+router.get("/collab-user/:boardId", requireAuth, UserControllers.getAllUser);
 
 export const UserRoutes = router;

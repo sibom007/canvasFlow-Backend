@@ -1,26 +1,42 @@
 import httpStatus from "http-status";
 import AppError from "../../Error/AppError";
 import { User } from "../../schema/user-schema";
-import { createBoardInput, updateBoardDataInput } from "./board.interface";
+import {
+  createBoardInput,
+  updateBoardDataInput,
+  updateCollaboratorInput,
+} from "./board.interface";
 import { Board } from "../../schema/board-schema";
+import { catchUserOrThrow } from "../../../utils/catchUserOrThrow";
 
-const createBoardIntoDB = async (payload: createBoardInput) => {
-  const result = await Board.create(payload);
+const createBoardIntoDB = async (
+  clerkId: string,
+  payload: createBoardInput,
+) => {
+  const user = await catchUserOrThrow(clerkId);
+
+  const result = await Board.create({
+    ...payload,
+
+    owner: user._id,
+  });
   return result;
 };
 
-const getMyBoardsInToDB = async (userId: string) => {
+const getMyBoardsInToDB = async (clerkId: string) => {
+  const user = await catchUserOrThrow(clerkId);
+
   const result = await Board.find({
-    $or: [{ owner: userId }, { "collaborators.user": userId }],
-  }).populate("owner", "name email profilePicture");
+    $or: [{ owner: user._id }, { "collaborators.user": user._id }],
+  }).populate("owner", "name email profilePicture clerkId");
 
   return result;
 };
 
-const getSingleBoardInToDB = async (boardId: string, userId: string) => {
+const getSingleBoardInToDB = async (boardId: string, clerkId: string) => {
   const board = await Board.findById(boardId)
-    .populate("owner", "name email profilePicture")
-    .populate("collaborators.user", "name email profilePicture");
+    .populate("owner", "name email profilePicture clerkId")
+    .populate("collaborators.user", "name email profilePicture clerkId");
 
   if (!board) {
     throw new AppError(httpStatus.NOT_FOUND, "Board not found");
@@ -28,10 +44,14 @@ const getSingleBoardInToDB = async (boardId: string, userId: string) => {
 
   // Security check: Is it public or is the user involved?
   const isCollaborator = board.collaborators.some(
-    (c) => c.user?._id.toString() === userId,
+    (c) => c.user?._id.toString() === clerkId,
   );
 
-  if (!board.isPublic && board.owner.toString() !== userId && !isCollaborator) {
+  if (
+    !board.isPublic &&
+    board.owner.toString() !== clerkId &&
+    !isCollaborator
+  ) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "You do not have access to this board",
@@ -54,12 +74,13 @@ const updateBoardInDB = async (
 
 const addCollaboratorToBoardInToDB = async (
   boardId: string,
-  email: string,
+  userId: string,
   role: string,
 ) => {
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ _id: userId });
+
   if (!user) {
-    throw new AppError(httpStatus.NOT_FOUND, "User with this email not found");
+    throw new AppError(httpStatus.NOT_FOUND, "User with this Id not found");
   }
 
   const result = await Board.findByIdAndUpdate(
@@ -69,18 +90,19 @@ const addCollaboratorToBoardInToDB = async (
     },
     { new: true },
   );
+
+  await User.findByIdAndUpdate(user._id, {
+    $addToSet: { savedBoards: boardId },
+  });
+
   return result;
 };
 
 const deleteBoardInToDB = async (boardId: string, clerkId: string) => {
-  // 1. Find the user's local ID using their Clerk ID
-  const user = await User.findOne({ clerkId });
-  if (!user) {
-    throw new AppError(httpStatus.NOT_FOUND, "User not found");
-  }
+  const user = await catchUserOrThrow(clerkId);
 
-  // 2. Find the board
   const board = await Board.findById(boardId);
+
   if (!board) {
     throw new AppError(httpStatus.NOT_FOUND, "Board not found");
   }
@@ -99,6 +121,59 @@ const deleteBoardInToDB = async (boardId: string, clerkId: string) => {
   return result;
 };
 
+const updateBoardCollabInDB = async (
+  boardId: string,
+  payload: Partial<updateCollaboratorInput>,
+) => {
+  const existingUpdate = await Board.findOneAndUpdate(
+    {
+      _id: boardId,
+      "collaborators.user": payload.userId,
+    },
+    {
+      $set: {
+        "collaborators.$.role": payload.role,
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
+
+  return existingUpdate;
+};
+
+const deleteBoardCollabInDB = async (boardId: string, userId: string) => {
+  const updatedBoard = await Board.findByIdAndUpdate(
+    boardId,
+    {
+      $pull: {
+        collaborators: {
+          user: userId,
+        },
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    },
+  );
+
+  return updatedBoard;
+};
+
+const getBoardCollabInDB = async (boardId: string) => {
+  const result = await Board.findById(
+    { _id: boardId },
+    { new: true, runValidators: true },
+  ).populate({
+    path: "collaborators.user", // Path to the field in the array
+    select: "name email profilePicture clerkId", // Only get the fields you need
+  });
+  return result;
+};
+
 export const BoardServise = {
   createBoardIntoDB,
   getMyBoardsInToDB,
@@ -106,4 +181,7 @@ export const BoardServise = {
   updateBoardInDB,
   addCollaboratorToBoardInToDB,
   deleteBoardInToDB,
+  updateBoardCollabInDB,
+  deleteBoardCollabInDB,
+  getBoardCollabInDB,
 };
